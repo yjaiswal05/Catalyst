@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { getSupabaseConfig } from "./src/lib/supabase/config";
+
+getSupabaseConfig();
 
 const nextConfig: NextConfig = {
   /* config options here */
