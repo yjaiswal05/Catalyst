@@ -5,6 +5,7 @@ import { DashboardContent } from "@/components/dashboard/dashboard-content";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { SignOut } from "@/components/dashboard/sign-out";
 import { requireVerifiedUser } from "@/lib/supabase/verified-user";
+import { getHistory, getProgress } from "@/lib/progress/data";
 
 export default function DashboardPage() {
   return (
@@ -16,6 +17,10 @@ export default function DashboardPage() {
 
 async function AuthenticatedDashboard() {
   const { supabase, claims } = await requireVerifiedUser();
+  const [progress, history] = await Promise.all([
+    getProgress(supabase),
+    getHistory(supabase, { section: null, topic: null, correct: null, cursor: null }),
+  ]);
   const { data: profile, error, status } = await supabase
     .from("profiles")
     .select("full_name, avatar_url")
@@ -62,7 +67,7 @@ async function AuthenticatedDashboard() {
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1440px] px-5 py-7 outline-none sm:px-8 lg:px-10 lg:py-9">
-          <DashboardContent />
+          <DashboardContent progress={progress} recent={history.items.slice(0, 5)} />
           <footer className="mt-10 border-t border-[#eae9e6] pt-5 pb-2 text-[11px] text-[#a2a2ad]">Catalyst <span aria-hidden="true">·</span> Your practice, your pace.</footer>
         </main>
       </div>

@@ -3,14 +3,20 @@ import {
   FlaskConical,
   LayoutDashboard,
   Layers3,
+  ChartNoAxesColumn,
+  History,
   Settings2,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
+import { Suspense } from "react";
+import { getAdminAccess } from "@/lib/admin/authorization";
 
 const navLink =
   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
 
-export function Sidebar() {
+export function Sidebar({ active = "dashboard" }: { active?: "dashboard" | "practice" | "bookmarks" | "progress" | "history" | "admin" }) {
   return (
     <aside className="border-b border-[#e9e8e4] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[232px] lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0">
       <div className="flex items-center gap-2.5 px-5 pt-5 pb-4 lg:px-6 lg:pt-8 lg:pb-10">
@@ -26,16 +32,18 @@ export function Sidebar() {
       <nav aria-label="Main navigation" className="overflow-x-auto px-3 pb-4 lg:overflow-visible lg:px-4">
         <p className="hidden px-3 pb-3 text-[10px] font-semibold tracking-[0.13em] text-[#a2a3ae] uppercase lg:block">Workspace</p>
         <div className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col">
-          <a href="#dashboard" aria-current="page" className={`${navLink} bg-[#f0efff] text-[#5146c7]`}>
+          <Link href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined} className={`${navLink} ${active === "dashboard" ? "bg-[#f0efff] text-[#5146c7]" : "text-[#777a8b] hover:bg-[#f7f7fa] hover:text-[#282b40]"}`}>
             <LayoutDashboard className="size-[18px]" aria-hidden="true" /> Dashboard
-          </a>
-          <a href="#practice" className={`${navLink} text-[#777a8b] hover:bg-[#f7f7fa] hover:text-[#282b40]`}>
+          </Link>
+          <Link href="/practice" aria-current={active === "practice" ? "page" : undefined} className={`${navLink} ${active === "practice" ? "bg-[#f0efff] text-[#5146c7]" : "text-[#777a8b] hover:bg-[#f7f7fa] hover:text-[#282b40]"}`}>
             <Layers3 className="size-[18px]" aria-hidden="true" /> Practice
-          </a>
-          <span aria-disabled="true" className={`${navLink} cursor-not-allowed text-[#9294a1]`}>
+          </Link>
+          <Link href="/bookmarks" aria-current={active === "bookmarks" ? "page" : undefined} className={`${navLink} ${active === "bookmarks" ? "bg-[#f0efff] text-[#5146c7]" : "text-[#777a8b] hover:bg-[#f7f7fa]"}`}>
             <Bookmark className="size-[18px]" aria-hidden="true" /> Bookmarks
-            <span className="ml-auto text-[9px] font-semibold tracking-wide uppercase">Soon</span>
-          </span>
+          </Link>
+          <Link href="/progress" aria-current={active === "progress" ? "page" : undefined} className={`${navLink} ${active === "progress" ? "bg-[#f0efff] text-[#5146c7]" : "text-[#777a8b] hover:bg-[#f7f7fa]"}`}><ChartNoAxesColumn className="size-[18px]" aria-hidden="true" /> Progress</Link>
+          <Link href="/history" aria-current={active === "history" ? "page" : undefined} className={`${navLink} ${active === "history" ? "bg-[#f0efff] text-[#5146c7]" : "text-[#777a8b] hover:bg-[#f7f7fa]"}`}><History className="size-[18px]" aria-hidden="true" /> History</Link>
+          <Suspense fallback={null}><AdminNavigation active={active === "admin"} /></Suspense>
           <span aria-disabled="true" className={`${navLink} cursor-not-allowed text-[#9294a1]`}>
             <FlaskConical className="size-[18px]" aria-hidden="true" /> Mock Tests
             <span className="ml-auto text-[9px] font-semibold tracking-wide uppercase">Coming soon</span>
@@ -57,4 +65,10 @@ export function Sidebar() {
       </div>
     </aside>
   );
+}
+
+async function AdminNavigation({ active }: { active: boolean }) {
+  const access = await getAdminAccess();
+  if (access.status !== "admin") return null;
+  return <Link href="/admin" aria-current={active ? "page" : undefined} className={`${navLink} ${active ? "bg-[#f0efff] text-[#5146c7]" : "text-[#777a8b] hover:bg-[#f7f7fa] hover:text-[#282b40]"}`}><ShieldCheck className="size-[18px]" aria-hidden="true" /> Admin</Link>;
 }
