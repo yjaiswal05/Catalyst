@@ -3,6 +3,29 @@ import type { ExplorerFilters, Topic } from "@/types/practice";
 export const PAGE_SIZE = 20;
 export const SEARCH_LIMIT = 100;
 
+type TopicNode = Pick<Topic, "id" | "parent_id">;
+
+export function activeTopicTree<T extends TopicNode>(topics: T[]): T[] {
+  const byId = new Map(topics.map((topic) => [topic.id, topic]));
+  const eligible = new Set<string>();
+  const visiting = new Set<string>();
+
+  function hasActiveAncestry(id: string): boolean {
+    if (eligible.has(id)) return true;
+    if (visiting.has(id)) return false;
+
+    const topic = byId.get(id);
+    if (!topic) return false;
+    visiting.add(id);
+    const active = topic.parent_id === null || hasActiveAncestry(topic.parent_id);
+    visiting.delete(id);
+    if (active) eligible.add(id);
+    return active;
+  }
+
+  return topics.filter((topic) => hasActiveAncestry(topic.id));
+}
+
 export function topicOptions(topics: Topic[]) {
   const children = new Map<string | null, Topic[]>();
   const ids = new Set(topics.map((topic) => topic.id));
@@ -22,10 +45,16 @@ export function topicOptions(topics: Topic[]) {
 }
 
 export function descendantIds(topics: Topic[], id: string): string[] {
-  const result = [id];
-  for (let i = 0; i < result.length; i++) {
+  const result: string[] = [];
+  const visited = new Set<string>();
+  const pending = [id];
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    if (visited.has(current)) continue;
+    visited.add(current);
+    result.push(current);
     for (const topic of topics) {
-      if (topic.parent_id === result[i]) result.push(topic.id);
+      if (topic.parent_id === current && !visited.has(topic.id)) pending.push(topic.id);
     }
   }
   return result;

@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+\ir test_database_guard.sql
 
 -- Run only against an isolated database after migrations 0001-0006 and auth_stub.sql.
 -- dblink uses local PostgreSQL connections and requires extension-creation privileges.

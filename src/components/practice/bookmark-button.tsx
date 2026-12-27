@@ -31,10 +31,10 @@ export function BookmarkButton({ questionId, initialSaved }: { questionId: strin
   }
   return (
     <div>
-      <button type="button" aria-pressed={saved} disabled={pending} onClick={toggle} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50 ${saved ? "border-[#c7c1f1] bg-[#f1efff] text-[#5146c7]" : "border-[#e5e4eb] bg-white text-[#747687]"}`}>
+      <button type="button" aria-pressed={saved} disabled={pending} onClick={toggle} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50 ${saved ? "border-[#c7c1f1] bg-[#f1efff] text-[#5146c7]" : "border-[#e5e4eb] bg-white text-[#686a7c]"}`}>
         <Bookmark className={`size-4 ${saved ? "fill-current" : ""}`} aria-hidden="true" /> {pending ? "Saving..." : saved ? "Remove bookmark" : "Bookmark"}
       </button>
-      <p role="status" className="mt-1 text-xs text-[#747687]">{message}</p>
+      <p role="status" className="mt-1 text-xs text-[#686a7c]">{message}</p>
     </div>
   );
 }

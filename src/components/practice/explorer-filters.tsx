@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import { filterParams, SEARCH_LIMIT, topicOptions } from "@/lib/practice/filters";
 import type { ExplorerFilters, Section, Topic } from "@/types/practice";
 
-const fieldClass = "mt-1.5 h-10 w-full rounded-lg border border-[#e5e4eb] bg-white px-3 text-sm text-[#414356] outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-200 disabled:bg-[#f8f8f9] disabled:text-[#999aa7]";
+const fieldClass = "mt-1.5 h-10 w-full rounded-lg border border-[#e5e4eb] bg-white px-3 text-sm text-[#414356] outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-200 disabled:bg-[#f8f8f9] disabled:text-[#686a7c]";
 
 export function ExplorerFiltersForm({ initial, sections, topics }: {
   initial: ExplorerFilters;
@@ -54,7 +54,7 @@ export function ExplorerFiltersForm({ initial, sections, topics }: {
           {sections.map((section) => (
             <label key={section.id} className="cursor-pointer">
               <input className="peer sr-only" type="radio" name="section" value={section.slug} checked={filters.section === section.slug} onChange={() => update({ section: section.slug, topic: "" })} />
-              <span className="inline-flex min-h-10 items-center rounded-lg border border-[#e7e6ed] bg-white px-5 text-xs font-semibold text-[#77798a] transition-colors hover:border-indigo-300 peer-checked:border-[#6459d4] peer-checked:bg-[#f0efff] peer-checked:text-[#5146c7] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600">{section.name}</span>
+              <span className="inline-flex min-h-10 items-center rounded-lg border border-[#e7e6ed] bg-white px-5 text-xs font-semibold text-[#686a7c] transition-colors hover:border-indigo-300 peer-checked:border-[#6459d4] peer-checked:bg-[#f0efff] peer-checked:text-[#5146c7] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600">{section.name}</span>
             </label>
           ))}
         </div>
@@ -63,7 +63,7 @@ export function ExplorerFiltersForm({ initial, sections, topics }: {
         <label className="text-xs font-semibold text-[#686a7c] sm:col-span-2 xl:col-span-2">
           Search questions
           <span className="relative block">
-            <Search className="pointer-events-none absolute top-[18px] left-3 size-4 text-[#a3a4b0]" aria-hidden="true" />
+            <Search className="pointer-events-none absolute top-[18px] left-3 size-4 text-[#686a7c]" aria-hidden="true" />
             <input name="q" value={filters.search} maxLength={SEARCH_LIMIT} onChange={(event) => update({ search: event.target.value }, true)} placeholder="Search title or question text" className={`${fieldClass} pl-9`} />
           </span>
         </label>
@@ -88,11 +88,11 @@ export function ExplorerFiltersForm({ initial, sections, topics }: {
         </label>
       </div>
       <div className="flex flex-wrap items-end gap-3 border-t border-[#f1f0f3] pt-4">
-        <label className="w-40 text-xs font-semibold text-[#9294a1]">Solved status <span className="font-normal">(soon)</span><select disabled className={fieldClass}><option>All questions</option></select></label>
-        <label className="w-40 text-xs font-semibold text-[#9294a1]">Bookmarked <span className="font-normal">(soon)</span><select disabled className={fieldClass}><option>All questions</option></select></label>
+        <label className="w-40 text-xs font-semibold text-[#686a7c]">Solved status <span className="font-normal">(soon)</span><select disabled className={fieldClass}><option>All questions</option></select></label>
+        <label className="w-40 text-xs font-semibold text-[#686a7c]">Bookmarked <span className="font-normal">(soon)</span><select disabled className={fieldClass}><option>All questions</option></select></label>
         <button type="submit" className="h-10 rounded-lg bg-[#5146c9] px-4 text-xs font-semibold text-white hover:bg-[#4035b2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">Apply filters</button>
         <button type="button" onClick={() => update({ topic: "", difficulty: "", type: "", search: "" })} className="h-10 px-2 text-xs font-semibold text-[#686a7c] hover:text-[#5146c7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">Clear filters</button>
-        <span role="status" className="pb-3 text-xs text-[#858797]">{pending ? "Updating questions..." : ""}</span>
+        <span role="status" className="pb-3 text-xs text-[#686a7c]">{pending ? "Updating questions..." : ""}</span>
       </div>
     </form>
   );

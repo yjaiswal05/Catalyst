@@ -10,7 +10,7 @@ export function PracticeTimeAnalyticsPanel({ data }: { data: PracticeTimeAnalyti
   return (
     <section className="mt-8" aria-labelledby="practice-time-heading">
       <h2 id="practice-time-heading" className="mb-3 text-lg font-semibold">Practice time</h2>
-      <p className="mb-4 text-sm text-[#858797]">
+      <p className="mb-4 text-sm text-[#686a7c]">
         Active time counts only visible question practice. Wall-clock duration includes time between starting and ending a session.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
@@ -21,7 +21,7 @@ export function PracticeTimeAnalyticsPanel({ data }: { data: PracticeTimeAnalyti
         <Card className="gap-2 rounded-2xl bg-white p-5">
           <h3 className="text-sm font-semibold">Average active time per attempted question</h3>
           <p className="text-2xl font-semibold">{averageTime ?? "Not enough tracked data"}</p>
-          <p className="text-xs text-[#858797]">Average across distinct attempted questions; questions without recorded time count as zero.</p>
+          <p className="text-xs text-[#686a7c]">Average across distinct attempted questions; questions without recorded time count as zero.</p>
         </Card>
       </div>
 
@@ -37,7 +37,7 @@ export function PracticeTimeAnalyticsPanel({ data }: { data: PracticeTimeAnalyti
             </Card>
           ))}
         </div>
-      ) : <p className="rounded-2xl bg-white p-5 text-sm text-[#858797]">No section time recorded yet.</p>}
+      ) : <p className="rounded-2xl bg-white p-5 text-sm text-[#686a7c]">No section time recorded yet.</p>}
 
       <h3 className="mt-6 mb-3 text-base font-semibold">Recent practice sessions</h3>
       {data.recent_sessions.length ? (
@@ -48,16 +48,16 @@ export function PracticeTimeAnalyticsPanel({ data }: { data: PracticeTimeAnalyti
                 <div>
                   <p className="text-sm font-semibold">
                     {session.section_name ?? "Practice session"}
-                    <span className="ml-2 text-xs font-medium text-[#77798a]">{session.status.toLowerCase()}</span>
+                    <span className="ml-2 text-xs font-medium text-[#686a7c]">{session.status.toLowerCase()}</span>
                   </p>
-                  <time className="mt-1 block text-xs text-[#858797]" dateTime={session.started_at}>
+                  <time className="mt-1 block text-xs text-[#686a7c]" dateTime={session.started_at}>
                     Started {new Intl.DateTimeFormat("en", {
                       dateStyle: "medium",
                       timeStyle: "short",
                     }).format(new Date(session.started_at))}
                   </time>
                 </div>
-                <div className="flex items-center gap-4 text-xs text-[#77798a]">
+                <div className="flex items-center gap-4 text-xs text-[#686a7c]">
                   <dl><dt>Active</dt><dd className="mt-1 font-semibold text-[#414356]">{formatDuration(session.active_milliseconds) ?? "Not recorded"}</dd></dl>
                   <dl><dt>Wall-clock</dt><dd className="mt-1 font-semibold text-[#414356]">{formatDuration(session.wall_milliseconds) ?? "—"}</dd></dl>
                   {session.recoverable && (
@@ -68,7 +68,7 @@ export function PracticeTimeAnalyticsPanel({ data }: { data: PracticeTimeAnalyti
             </li>
           ))}
         </ul>
-      ) : <p className="rounded-2xl bg-white p-5 text-sm text-[#858797]">No practice sessions yet. Open a question to start one.</p>}
+      ) : <p className="rounded-2xl bg-white p-5 text-sm text-[#686a7c]">No practice sessions yet. Open a question to start one.</p>}
     </section>
   );
 }

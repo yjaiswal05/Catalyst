@@ -83,8 +83,8 @@ export function AnswerInput({ questionId, type, options, firstPageHref, historyP
       ) : (
         <div>
           <label htmlFor={inputId} className="text-sm font-semibold text-[#414356]">Your numeric answer</label>
-          <input id={inputId} type="text" inputMode="decimal" autoComplete="off" maxLength={MAX_ANSWER_LENGTH} disabled={pending} value={answer} onChange={(event) => setAnswer(event.target.value)} onBlur={() => setTouched(true)} aria-invalid={invalid} aria-describedby={invalid ? `${hintId} ${errorId}` : hintId} placeholder="Enter a number, e.g. -2.5" className="mt-3 block h-11 w-full max-w-sm rounded-lg border border-[#e5e4eb] bg-white px-3 text-sm text-[#414356] outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-200 aria-invalid:border-[#c87863]" />
-          <p id={hintId} className="mt-2 text-xs text-[#858797]">Use an integer or decimal, with an optional + or - sign.</p>
+          <input id={inputId} type="text" inputMode="decimal" autoComplete="off" maxLength={MAX_ANSWER_LENGTH} required disabled={pending} value={answer} onChange={(event) => setAnswer(event.target.value)} onBlur={() => setTouched(true)} aria-invalid={invalid} aria-describedby={invalid ? `${hintId} ${errorId}` : hintId} placeholder="Enter a number, e.g. -2.5" className="mt-3 block h-11 w-full max-w-sm rounded-lg border border-[#e5e4eb] bg-white px-3 text-sm text-[#414356] outline-none focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-200 aria-invalid:border-[#c87863]" />
+          <p id={hintId} className="mt-2 text-xs text-[#686a7c]">Use an integer or decimal, with an optional + or - sign.</p>
           {invalid && <p id={errorId} role="alert" className="mt-1 text-xs text-[#ad5147]">Enter a valid integer or decimal without spaces inside the number.</p>}
         </div>
       ))}
@@ -95,10 +95,10 @@ export function AnswerInput({ questionId, type, options, firstPageHref, historyP
       )}
       {error && <p role="alert" className="mt-3 text-sm text-[#ad5147]">{error}</p>}
       {result && (
-        <div aria-live="polite" className="rounded-xl border border-[#eae9ef] bg-[#faf9ff] p-4">
-          <p className={`text-sm font-semibold ${result.is_correct ? "text-[#288157]" : "text-[#b8584e]"}`}>{result.is_correct ? "Correct" : "Incorrect"}</p>
+        <div className="rounded-xl border border-[#eae9ef] bg-[#faf9ff] p-4">
+          <p role="status" className={`text-sm font-semibold ${result.is_correct ? "text-[#226b4a]" : "text-[#a24e45]"}`}>{result.is_correct ? "Correct" : "Incorrect"}</p>
           <p className="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-[#55576a]"><span className="font-semibold">Your answer: </span>{result.selected_option_label !== null ? `${result.selected_option_label}. ${result.selected_option_text}` : result.submitted_answer}</p>
-          <time dateTime={result.submitted_at} className="mt-1 block text-xs text-[#858797]">{formatAttemptTime(result.submitted_at)}</time>
+          <time dateTime={result.submitted_at} className="mt-1 block text-xs text-[#686a7c]">{formatAttemptTime(result.submitted_at)}</time>
           <h3 className="mt-5 text-sm font-semibold text-[#414356]">Explanation</h3>
           <p className="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-[#686a7c]">{result.explanation?.trim() || "No explanation is available for this question."}</p>
           {result.solution_steps !== null && (

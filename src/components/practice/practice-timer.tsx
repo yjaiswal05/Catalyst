@@ -107,13 +107,13 @@ export function PracticeTimer({
       className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#eae9ef] bg-[#faf9ff] px-4 py-3"
     >
       <div>
-        <p className="text-[10px] font-bold tracking-[0.12em] text-[#858797] uppercase">
+        <p className="text-[10px] font-bold tracking-[0.12em] text-[#686a7c] uppercase">
           Active time on this question
         </p>
         <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-[#35364b]" role="timer" aria-live="off">
           {formatted}
         </p>
-        <p className="text-xs text-[#858797]">{label} · saves about every 15 seconds</p>
+        <p role="status" className="text-xs text-[#686a7c]">{label} · saves about every 15 seconds</p>
         {state.error && <p role="status" className="mt-1 text-xs text-[#ad5147]">{state.error}</p>}
       </div>
       <div className="flex items-center gap-2">

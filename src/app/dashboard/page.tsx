@@ -7,6 +7,8 @@ import { SignOut } from "@/components/dashboard/sign-out";
 import { requireVerifiedUser } from "@/lib/supabase/verified-user";
 import { getHistory, getProgress } from "@/lib/progress/data";
 
+export const metadata = { title: "Dashboard" };
+
 export default function DashboardPage() {
   return (
     <Suspense fallback={<p className="p-6 text-sm">Loading dashboard...</p>}>
@@ -54,12 +56,12 @@ async function AuthenticatedDashboard() {
       <div className="min-w-0 flex-1">
         <header className="flex min-h-[82px] items-center justify-between gap-4 border-b border-[#eae9e6] bg-white/70 px-5 py-4 sm:px-8 lg:px-10">
           <div>
-            <p className="text-[11px] font-medium text-[#a0a1ad]">Workspace / <span className="text-[#77788b]">Dashboard</span></p>
+            <p className="text-[11px] font-medium text-[#686a7c]">Workspace / <span className="text-[#686a7c]">Dashboard</span></p>
             <h1 className="mt-1 text-base font-semibold tracking-[-0.025em] text-[#303146] sm:text-lg">Your CAT preparation dashboard</h1>
-            <p className="mt-0.5 text-xs text-[#9697a4]">Every step forward counts.</p>
+            <p className="mt-0.5 text-xs text-[#686a7c]">Every step forward counts.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#e6e3f7] bg-[#eeecfa] text-[#776dc3]">
+            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#e6e3f7] bg-[#eeecfa] text-[#6558c8]">
               {avatarUrl ? <Image src={avatarUrl} alt="" width={36} height={36} unoptimized className="size-full object-cover" /> : <UserRound className="size-4" aria-hidden="true" />}
             </div>
             <span className="sr-only sm:not-sr-only sm:max-w-36 sm:truncate sm:text-xs sm:font-medium sm:text-[#55576a]">{name}</span>
@@ -68,7 +70,7 @@ async function AuthenticatedDashboard() {
         </header>
         <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1440px] px-5 py-7 outline-none sm:px-8 lg:px-10 lg:py-9">
           <DashboardContent progress={progress} recent={history.items.slice(0, 5)} />
-          <footer className="mt-10 border-t border-[#eae9e6] pt-5 pb-2 text-[11px] text-[#a2a2ad]">Catalyst <span aria-hidden="true">·</span> Your practice, your pace.</footer>
+          <footer className="mt-10 border-t border-[#eae9e6] pt-5 pb-2 text-[11px] text-[#686a7c]">Catalyst <span aria-hidden="true">·</span> Your practice, your pace.</footer>
         </main>
       </div>
     </div>

@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+\ir test_database_guard.sql
 
 -- Run only against an isolated database with migrations 0001-0004 and an auth stub.
 begin;
@@ -124,6 +125,11 @@ select progress_test.assert_true(position('"correct_answer"' in public.get_my_pr
  and position('"question_answers"' in public.get_my_progress()::text) = 0, 'progress excludes answer keys');
 select r.* from generate_series(1, 21) as g
 cross join lateral public.submit_question_attempt('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', md5(g::text)::uuid, null, '10') as r;
+reset role;
+update public.question_attempts
+set submitted_at = statement_timestamp()
+where request_id in (select md5(g::text)::uuid from generate_series(1, 21) as g);
+set local role authenticated;
 select progress_test.assert_true((select count(*) = 21 from public.get_my_practice_history()), 'history page lookahead');
 select progress_test.assert_true((select count(distinct submitted_at) = 1 from public.get_my_practice_history()), 'history pagination uses identical timestamps');
 select progress_test.assert_true((select count(*) = 5 from public.get_my_practice_history(null, null, null,

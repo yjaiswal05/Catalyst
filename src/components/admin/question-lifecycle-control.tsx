@@ -33,7 +33,12 @@ export function QuestionLifecycleControl({ questionId, action, compact = false }
             event.preventDefault();
             return;
           }
-          if (action === "archive" && !window.confirm("Archive this question? It will no longer be available for new practice. Existing attempts, bookmarks, and history will be preserved.")) {
+          const confirmation = action === "publish"
+            ? "Publish this question? Students will be able to practice it."
+            : action === "archive"
+              ? "Archive this question? It will no longer be available for new practice. Existing attempts, bookmarks, and history will be preserved."
+              : "Restore this question? It will become available to students for practice.";
+          if (!window.confirm(confirmation)) {
             event.preventDefault();
             return;
           }
@@ -45,7 +50,7 @@ export function QuestionLifecycleControl({ questionId, action, compact = false }
         <button
           type="submit"
           disabled={pending || !!state.success}
-          className={`${compact ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-sm"} rounded-lg border border-[#dcdbe5] bg-white font-semibold text-[#5146c7] hover:bg-[#f6f5ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60`}
+          className={`${compact ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-sm"} min-h-10 rounded-lg border border-[#dcdbe5] bg-white font-semibold text-[#5146c7] hover:bg-[#f6f5ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60`}
         >
           {pending ? "Working..." : state.success ? `${labels[action]} complete` : labels[action]}
         </button>
@@ -56,7 +61,7 @@ export function QuestionLifecycleControl({ questionId, action, compact = false }
           {state.validationErrors.map((error, index) => <li key={`${error}-${index}`}>{error}</li>)}
         </ul>
       )}
-      {state.success && <p role="status" className="text-xs text-[#288157]">{state.success}</p>}
+      {state.success && <p role="status" className="text-xs text-[#226b4a]">{state.success}</p>}
     </div>
   );
 }

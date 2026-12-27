@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+\ir test_database_guard.sql
 
 -- Run against an isolated database with migrations 0001-0003 and an auth stub.
 begin;

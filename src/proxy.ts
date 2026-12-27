@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isMissingSession } from "@/lib/supabase/claims";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { activeTopicTree } from "@/lib/practice/filters";
 import { UUID_PATTERN } from "@/lib/practice/question";
 
 function statusPage(status: 404 | 503, search?: URLSearchParams) {
@@ -98,13 +99,30 @@ export async function proxy(request: NextRequest) {
     let unavailable = !UUID_PATTERN.test(detailMatch[1]);
     if (!unavailable) {
       const { data: question, error: questionError } = await supabase.from("questions")
-        .select("id, topics!inner(is_active), sections!inner(is_active)")
+        .select("id, topic_id, topics!inner(is_active), sections!inner(id, is_active)")
         .eq("id", detailMatch[1]).eq("status", "PUBLISHED")
-        .eq("topics.is_active", true).eq("sections.is_active", true).maybeSingle();
+        .eq("topics.is_active", true).eq("sections.is_active", true).maybeSingle()
+        .overrideTypes<{
+          id: string;
+          topic_id: string;
+          topics: { is_active: boolean };
+          sections: { id: string; is_active: boolean };
+        }, { merge: false }>();
       if (questionError) {
         console.error(`Could not check question availability (${questionError.code || "unknown"}): ${questionError.message}`);
       } else {
         unavailable = !question;
+        if (question) {
+          const { data: topics, error: topicsError } = await supabase.from("topics")
+            .select("id, parent_id")
+            .eq("section_id", question.sections.id)
+            .eq("is_active", true);
+          if (topicsError) {
+            console.error(`Could not check topic ancestry (${topicsError.code || "unknown"}): ${topicsError.message}`);
+            throw new Error("Could not verify question availability. Please try again later.");
+          }
+          unavailable = !activeTopicTree(topics).some((topic) => topic.id === question.topic_id);
+        }
       }
     }
     if (unavailable) {

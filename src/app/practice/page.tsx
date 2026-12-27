@@ -10,6 +10,8 @@ import { getQuestions, getSections, getTopics } from "@/lib/practice/queries";
 import { requireVerifiedUser } from "@/lib/supabase/verified-user";
 import type { ExplorerFilters } from "@/types/practice";
 
+export const metadata = { title: "Practice" };
+
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export default function PracticePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -19,12 +21,12 @@ export default function PracticePage({ searchParams }: { searchParams: Promise<S
       <Sidebar active="practice" />
       <div className="min-w-0 flex-1">
         <header className="flex min-h-[82px] items-center justify-between gap-4 border-b border-[#eae9e6] bg-white/70 px-5 py-4 sm:px-8 lg:px-10">
-          <div><p className="text-[11px] font-medium text-[#a0a1ad]">Workspace / <span className="text-[#77788b]">Practice</span></p><h1 className="mt-1 text-base font-semibold tracking-[-0.025em] text-[#303146] sm:text-lg">Question explorer</h1><p className="mt-0.5 text-xs text-[#9697a4]">Find your next step forward.</p></div>
+          <div><p className="text-[11px] font-medium text-[#686a7c]">Workspace / <span className="text-[#686a7c]">Practice</span></p><h1 className="mt-1 text-base font-semibold tracking-[-0.025em] text-[#303146] sm:text-lg">Question explorer</h1><p className="mt-0.5 text-xs text-[#686a7c]">Find your next step forward.</p></div>
           <SignOut />
         </header>
         <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1440px] px-5 py-7 outline-none sm:px-8 lg:px-10 lg:py-9">
-          <div className="mb-6"><p className="mb-1.5 text-[10px] font-bold tracking-[0.15em] text-[#8d8e9d] uppercase">Practice with purpose</p><h2 className="text-2xl font-semibold tracking-[-0.04em] text-[#24263a]">Find your focus.</h2><p className="mt-1.5 text-sm leading-6 text-[#858797]">Explore published CAT questions by section, topic, and difficulty. Question solving is coming soon.</p></div>
-          <Suspense fallback={<p role="status" className="rounded-2xl border border-[#eae9e6] bg-white p-6 text-sm text-[#77798a]">Loading questions and filters...</p>}>
+          <div className="mb-6"><p className="mb-1.5 text-[10px] font-bold tracking-[0.15em] text-[#686a7c] uppercase">Practice with purpose</p><h2 className="text-2xl font-semibold tracking-[-0.04em] text-[#24263a]">Find your focus.</h2><p className="mt-1.5 text-sm leading-6 text-[#686a7c]">Explore published CAT questions, solve MCQ and TITA problems, and review explanations after each submission.</p></div>
+          <Suspense fallback={<p role="status" className="rounded-2xl border border-[#eae9e6] bg-white p-6 text-sm text-[#686a7c]">Loading questions and filters...</p>}>
             <ExplorerData searchParams={searchParams} />
           </Suspense>
         </main>
@@ -44,7 +46,7 @@ async function ExplorerData({ searchParams }: { searchParams: Promise<SearchPara
   if (keys.some((key) => Array.isArray(params[key]))) return <InvalidFilters />;
 
   const sections = await getSections(supabase);
-  if (sections.length === 0) return <Card className="p-6 text-sm text-[#77798a]">No active sections are available yet.</Card>;
+  if (sections.length === 0) return <Card className="p-6 text-sm text-[#686a7c]">No active sections are available yet.</Card>;
 
   const sectionParam = typeof params.section === "string" ? params.section : "";
   const section = sectionParam ? sections.find((item) => item.slug === sectionParam) : sections[0];

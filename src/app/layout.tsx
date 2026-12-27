@@ -13,7 +13,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Catalyst | CAT preparation",
+  title: {
+    default: "Catalyst | CAT preparation",
+    template: "%s | Catalyst",
+  },
   description: "Build consistency and prepare for the CAT, one practice session at a time.",
 };
 

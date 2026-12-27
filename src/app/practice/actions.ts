@@ -20,6 +20,7 @@ export async function submitAnswer(input: unknown): Promise<SubmissionResponse> 
     console.error(`Attempt submission failed (${error.code || "unknown"}).`);
     if (error.code === "22023") return { ok: false, message: "Please enter a valid answer and try again." };
     if (error.code === "P0002") return { ok: false, message: "This question is no longer available for practice." };
+    if (error.code === "P0001") return { ok: false, message: "You've submitted answers too quickly. Please wait a moment before trying again." };
     if (error.code === "28000" || error.code === "42501" || error.code === "PGRST301") {
       return { ok: false, message: "Your session has ended. Please sign in and try again." };
     }

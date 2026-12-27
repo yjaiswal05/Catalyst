@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { QuestionDetail, QuestionOption, SharedQuestionSet } from "./question";
+import { getTopics } from "./queries";
 
 function fail(label: string, error: { code?: string; message: string }): never {
   console.error(`Could not load ${label} (${error.code || "unknown"}): ${error.message}`);
@@ -15,7 +16,10 @@ export async function getQuestionDetail(supabase: SupabaseClient, id: string) {
     .eq("sections.is_active", true).eq("topics.is_active", true)
     .maybeSingle().overrideTypes<QuestionDetail, { merge: false }>();
   if (error) fail("question", error);
-  return data;
+  if (!data) return null;
+  const topics = await getTopics(supabase, data.sections.id);
+  if (!topics.some((topic) => topic.id === data.topics.id)) return null;
+  return { question: data, topics };
 }
 
 export async function getQuestionOptions(supabase: SupabaseClient, id: string): Promise<QuestionOption[]> {

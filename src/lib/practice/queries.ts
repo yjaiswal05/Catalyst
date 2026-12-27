@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { descendantIds, PAGE_SIZE, searchPattern } from "./filters";
+import { activeTopicTree, descendantIds, PAGE_SIZE, searchPattern } from "./filters";
 import type { ExplorerFilters, ExplorerQuestion, Section, Topic } from "@/types/practice";
 
 function queryError(label: string, error: { code?: string; message: string }): never {
@@ -22,7 +22,7 @@ export async function getTopics(supabase: SupabaseClient, sectionId: string): Pr
     .select("id, parent_id, name").eq("section_id", sectionId).eq("is_active", true)
     .order("display_order").order("name").order("id");
   if (error) queryError("topics", error);
-  return data;
+  return activeTopicTree(data);
 }
 
 export async function getQuestions(

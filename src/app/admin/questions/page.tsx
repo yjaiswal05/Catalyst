@@ -6,6 +6,8 @@ import { failQuery, getEditorCatalog, topicAvailable } from "@/lib/admin/editor-
 import { searchPattern } from "@/lib/practice/filters";
 import { UUID_PATTERN } from "@/lib/practice/question";
 
+export const metadata = { title: "Question management" };
+
 type Params = Record<string, string | string[] | undefined>;
 type Row = { id: string; title: string | null; question_text: string; section_id: string; topic_id: string; question_type: string; status: string };
 const size = 20;
@@ -48,7 +50,7 @@ async function Questions({ searchParams }: { searchParams: Promise<Params> }) {
     return `/admin/questions?${result.toString()}`;
   };
   return <>
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-2xl font-semibold">{status === "DRAFT" ? "Drafts awaiting review" : "Question bank"}</h2><p className="mt-1 text-sm text-[#858797]">Preview questions before publishing. Archive and restore actions preserve history.</p></div><div className="flex flex-wrap gap-3"><Link className={adminTextLink} href="/admin/questions/sets">Manage shared sets</Link><Link className={adminLink} href="/admin/questions/editor">Create question</Link></div></div>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-2xl font-semibold">{status === "DRAFT" ? "Drafts awaiting review" : "Question bank"}</h2><p className="mt-1 text-sm text-[#686a7c]">Preview questions before publishing. Archive and restore actions preserve history.</p></div><div className="flex flex-wrap gap-3"><Link className={adminTextLink} href="/admin/questions/sets">Manage shared sets</Link><Link className={adminLink} href="/admin/questions/editor">Create question</Link></div></div>
     {get("saved") && <p role="status" className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Draft saved.</p>}
     <form className="grid gap-3 rounded-2xl bg-white p-4 ring-1 ring-[#eae9e6] sm:grid-cols-2 xl:grid-cols-6">
       <label className="text-xs font-medium">Search<input className={`${control} mt-1 w-full`} name="q" maxLength={100} defaultValue={search} placeholder="Title or text" /></label>
@@ -58,11 +60,11 @@ async function Questions({ searchParams }: { searchParams: Promise<Params> }) {
       <label className="text-xs font-medium">Status<select className={`${control} mt-1 w-full`} name="status" defaultValue={status}><option value="">All statuses</option><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option><option value="ARCHIVED">Archived</option></select></label>
       <button className={`${adminLink} self-end`}>Apply filters</button>
     </form>
-    <div className="mt-5 overflow-x-auto rounded-2xl bg-white ring-1 ring-[#eae9e6]" role="region" aria-label="Questions" tabIndex={0}><table className="w-full min-w-[1000px] text-left text-sm"><thead className="bg-[#f8f7fd] text-[#55536b]"><tr>{["Question", "ID", "Section", "Topic", "Type", "Status", "Actions"].map((heading, i) => <th key={i} scope="col" className="px-4 py-3">{heading}</th>)}</tr></thead><tbody className="divide-y divide-[#f0eff3]">{rows.map((row) => {
+    <div className="mt-5 overflow-x-auto rounded-2xl bg-white ring-1 ring-[#eae9e6]" role="region" aria-label="Question list; scroll horizontally to view all columns" tabIndex={0}><p className="px-4 pt-3 text-xs text-[#686a7c] sm:hidden">Swipe horizontally to view all question columns.</p><table className="w-full min-w-[1000px] text-left text-sm"><thead className="bg-[#f8f7fd] text-[#55536b]"><tr>{["Question", "ID", "Section", "Topic", "Type", "Status", "Actions"].map((heading, i) => <th key={i} scope="col" className="px-4 py-3">{heading}</th>)}</tr></thead><tbody className="divide-y divide-[#f0eff3]">{rows.map((row) => {
       const currentTopic = topics.find((item) => item.id === row.topic_id);
       const unavailable = !topicAvailable(currentTopic, topics, sections);
       return <tr key={row.id}><td className="max-w-64 px-4 py-3"><span className="line-clamp-2">{row.title || row.question_text}</span></td><td className="px-4 py-3 font-mono text-xs">{row.id}</td><td className="px-4 py-3">{sections.find((s) => s.id === row.section_id)?.name ?? "Unavailable"}</td><td className="px-4 py-3">{currentTopic?.name ?? "Unavailable"}</td><td className="px-4 py-3">{row.question_type}</td><td className="px-4 py-3">{row.status}{unavailable && <span className="block text-xs text-amber-800">Inactive section or topic</span>}</td><td className="px-4 py-3"><div className="flex flex-wrap items-center gap-3"><Link className={adminTextLink} href={`/admin/questions/review/${row.id}`}>Preview<span className="sr-only"> {row.title || row.id}</span></Link>{row.status === "DRAFT" && <><Link className={adminTextLink} href={`/admin/questions/editor?id=${row.id}`}>Edit</Link><QuestionLifecycleControl questionId={row.id} action="publish" compact /></>}{row.status === "PUBLISHED" && <QuestionLifecycleControl questionId={row.id} action="archive" compact />}{row.status === "ARCHIVED" && <QuestionLifecycleControl questionId={row.id} action="restore" compact />}</div></td></tr>;
-    })}</tbody></table>{rows.length === 0 && <p className="p-5 text-sm text-[#77798a]">No questions match these filters.</p>}</div>
+    })}</tbody></table>{rows.length === 0 && <p className="p-5 text-sm text-[#686a7c]">No questions match these filters.</p>}</div>
     <nav aria-label="Question pages" className="mt-5 flex items-center gap-4">{page > 1 && <Link className={adminTextLink} href={pagination(page - 1)}>Previous</Link>}<span className="text-sm">Page {page}</span>{data.length > size && page < 10000 && <Link className={adminTextLink} href={pagination(page + 1)}>Next</Link>}</nav>
   </>;
 }

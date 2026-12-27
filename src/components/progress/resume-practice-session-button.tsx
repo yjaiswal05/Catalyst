@@ -34,7 +34,7 @@ export function ResumePracticeSessionButton({ sessionId }: { sessionId: string }
         type="button"
         onClick={resume}
         disabled={pending}
-        className="min-h-9 rounded-lg border border-[#c7c1f1] bg-white px-3 text-xs font-semibold text-[#5146c7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
+        className="min-h-10 rounded-lg border border-[#c7c1f1] bg-white px-3 text-xs font-semibold text-[#5146c7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
       >
         {pending ? "Resuming..." : "Resume"}
       </button>

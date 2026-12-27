@@ -56,7 +56,7 @@ Routes and metadata live in `src/app`; reusable dashboard presentation lives in 
 
 ## Question attempts and evaluation
 - Migration `0003` adds `question_attempts`: a UUID, profile/student and question references, a per-student request UUID, either the chosen option ID and its label/text snapshots or a submitted TITA string, correctness, timestamp, and snapshots of the post-submission explanation and solution steps. It stores no correct-option ID or correct TITA answer. The composite option foreign key ensures the option belongs to the question; check constraints ensure exactly one answer format. An index supports newest-first history. Referenced questions and chosen options cannot be deleted while attempts exist; deleting a profile cascades its attempts.
-- RLS grants authenticated users SELECT on their own attempts only; it grants no direct INSERT, UPDATE, or DELETE, including to admins. Existing admin-only access to `question_answers` is unchanged. The application never queries that table. `submit_question_attempt` is an atomic `SECURITY DEFINER` function with an empty search path and qualified references; execution is revoked from PUBLIC, anon, and service_role and granted to authenticated. The function takes no student ID: it obtains `auth.uid()`, locks and checks the published question, its active topic and every ancestor, and its active section, validates the submission, reads the answer inside PostgreSQL, and inserts the evaluated record. Existing question-bank triggers serialize option and answer edits against the question lock. The explorer and detail visibility queries currently check the selected topic, not every ancestor, so they may display a question whose inactive ancestor prevents a new submission.
+- RLS grants authenticated users SELECT on their own attempts only; it grants no direct INSERT, UPDATE, or DELETE, including to admins. Existing admin-only access to `question_answers` is unchanged. The application never queries that table. `submit_question_attempt` is an atomic `SECURITY DEFINER` function with an empty search path and qualified references; execution is revoked from PUBLIC, anon, and service_role and granted to authenticated. The function takes no student ID: it obtains `auth.uid()`, locks and checks the published question, its active topic and every ancestor, and its active section, validates the submission, reads the answer inside PostgreSQL, and inserts the evaluated record. Existing question-bank triggers serialize option and answer edits against the question lock. Task 007B added migration `0008` and aligned student RLS and application visibility with this full hierarchy rule; migration `0008` remains unapplied to Supabase.
 - MCQ submissions must contain exactly one option belonging to the question. TITA is numeric-only: submissions allow at most 128 characters, trim surrounding whitespace, and require a signed or unsigned integer or decimal (`.5` and `-2.5` are valid; exponent notation and internal whitespace are not). PostgreSQL compares exact numeric values without tolerances, so `10`, `+010.0`, and `10.00` are equivalent. Invalid stored TITA answers or values exceeding PostgreSQL numeric limits make the question unavailable for evaluation without exposing the answer.
 - The result contains only the attempt ID, question ID, correctness, timestamp, the submitted answer snapshot, explanation, and solution steps; it never includes correct-answer fields. Explanations can themselves describe an answer and are returned only after a submission. Snapshotting the result makes retries consistent even if an administrator later edits the answer or explanation.
 - The client generates a request UUID for a submission and reuses it when retrying the same answer after an uncertain failure. A per-student/request transaction advisory lock and a unique `(student_id, request_id)` constraint make concurrent retries idempotent; reusing it for a different question or normalized answer is rejected. An identical retry returns the saved result even if the question or its topic/section is no longer visible; a new request must pass all visibility and evaluation checks. An intentional new attempt uses a new UUID. Retry IDs are held only while the page remains mounted, so a reload after an ambiguous network failure may require checking history before submitting again.
@@ -71,35 +71,10 @@ Routes and metadata live in `src/app`; reusable dashboard presentation lives in 
 - History filters by exact direct section, topic and correctness. Bookmark and history pages use at most 21 rows per request (20 plus lookahead), ordered by timestamp and UUID descending. The oldest displayed row is the next-page cursor; links return to the newest page. Query errors have explicit retry states.
 
 ### Isolated verification
-- `node --test tests\progress-format.test.mjs` tests zero-attempt accuracy, rounding and topic-label thresholds (Node.js with TypeScript stripping support is required).
-- Database tests must run only on a **new disposable PostgreSQL cluster**, never on a Supabase or shared database: `supabase\tests\auth_stub.sql` creates cluster-level test roles and a fake auth schema. The concurrency test creates `dblink` and requires local database connections and extension privileges. With `psql` connected to a fresh local disposable cluster, run from the project root:
-
-  ```powershell
-  $env:CATALYST_TEST_DATABASE = "<disposable-database-name>"
-  $files = @(
-    "supabase\tests\auth_stub.sql",
-    "supabase\migrations\0001_create_profiles.sql",
-    "supabase\migrations\0002_question_bank_foundation.sql",
-    "supabase\migrations\0003_question_attempts.sql",
-    "supabase\migrations\0004_progress_tracking.sql",
-    "supabase\migrations\0005_admin_draft_editor.sql",
-    "supabase\migrations\0006_admin_question_lifecycle.sql",
-    "supabase\migrations\0007_practice_time_tracking.sql",
-    "supabase\tests\admin_authorization.sql",
-    "supabase\tests\admin_draft_editor.sql",
-    "supabase\tests\admin_question_lifecycle.sql",
-    "supabase\tests\admin_question_lifecycle_concurrency.sql",
-    "supabase\tests\question_attempts.sql",
-    "supabase\tests\progress_tracking.sql",
-    "supabase\tests\question_attempts_concurrency.sql",
-    "supabase\tests\practice_time_tracking.sql",
-    "supabase\tests\practice_time_tracking_concurrency.sql"
-  )
-  foreach ($file in $files) {
-    psql -X -v ON_ERROR_STOP=1 -d $env:CATALYST_TEST_DATABASE -f $file
-    if ($LASTEXITCODE -ne 0) { throw "Failed: $file" }
-  }
-  ```
+- Run `npm run test:postgres` from the repository root. Docker is required; `psql` is not. The harness creates a PostgreSQL 17 container with networking disabled and a clean `catalyst_test_*` database per suite, applies the auth stub and all migrations, and removes each database and the container after execution. Each test script checks its database name, role, application name, local socket connection, and PostgreSQL major version before executing.
+- Never run these SQL suites against Supabase, production, or a shared database. The test runner accepts no database URL; do not bypass the guard by invoking a SQL test file manually against another target. The `dblink` cases retain independent sessions inside the disposable server.
+- `npm test` runs the full Node suite and the anonymous browser regression test against a loopback production server; run `npm run build` first, or use `npm run validate` for the complete check sequence.
+- Task 004's isolated verification used ESLint, TypeScript, a production build, calculation tests, and SQL tests against disposable PostgreSQL 17 with the auth stub. The project owner subsequently reported that Task 004 was live-tested; this session has not independently repeated that verification. Task 003D's final live integration verification remains deferred.
 - Task 004's isolated verification used ESLint, TypeScript, a production build, calculation tests, and SQL tests against disposable PostgreSQL 17 with the auth stub. The project owner subsequently reported that Task 004 was live-tested; this session has not independently repeated that verification. Task 003D's final live integration verification remains deferred.
 
 ## Practice time tracking (Task 006)
@@ -155,4 +130,272 @@ Routes and metadata live in `src/app`; reusable dashboard presentation lives in 
 Use strict TypeScript, accessible semantic HTML, responsive layouts, and existing components and styling conventions. Keep data separate from presentation, prefer Server Components, and add Client Components only for real interaction. Clearly label examples as demo data; do not imply unimplemented features work. Avoid unnecessary dependencies.
 
 ## Current implementation status
-The dashboard, question explorer and details, progress, bookmarks, and history require authentication; `/admin` and all `/admin/questions/*` routes require the trusted ADMIN profile role. `/` redirects to the dashboard. Email/password signup and login, a confirmation callback, session refresh, profile display, and sign-out require the Supabase configuration and manual verification above. Task 004 was reported live-tested by the project owner. Tasks 005B–005C and 006, including migrations `0005`–`0007`, are present locally; migration application and live Supabase verification remain outstanding. Import, mock tests, and settings are not implemented.
+The dashboard, question explorer and details, progress, bookmarks, and history require authentication; `/admin` and all `/admin/questions/*` routes require the trusted ADMIN profile role. `/` redirects to the dashboard. Email/password signup and login, a confirmation callback, session refresh, profile display, and sign-out require the Supabase configuration and manual verification above. Task 004 was reported live-tested by the project owner. Tasks 005B–005C and 006, including migrations `0005`–`0007`, are present locally. This document previously said migration application and live Supabase verification remained outstanding; the Task 007A request reports successful live deployment and authenticated student testing for Task 006. This workspace did not independently verify the remote project, so reconcile those records before relying on deployment status. Import, mock tests, and settings are not implemented.
+
+## Production-readiness audit (Task 007A)
+
+**Status:** Source, migrations, tests, and deployment configuration reviewed on 2026-12-27. No application behavior or migrations were changed for this audit. Findings below distinguish confirmed code defects from missing evidence and recommendations. The audit did not connect to Supabase or Vercel.
+
+### Executive summary
+
+The application has a solid foundation: server pages use cookie-backed Supabase clients and `getClaims()`, admin access is checked from the trusted profile role, student data mutations are owner-scoped, answer keys are separated into an admin-RLS table, and attempt/time/lifecycle mutations use narrowly granted database functions. Build, lint, TypeScript, and all 50 Node tests passed in this workspace when the browser test was pointed at a local production server.
+
+**Task 007A confirmed one P1 authorization/data-visibility defect:** at audit time, question, option, and set RLS policies did not apply the same full topic-ancestry availability rule as the attempt and practice-time functions. Task 007B implemented the correction in migration `0008` and aligned application visibility, but the migration has not been applied to Supabase; the deployment blocker remains until it is reviewed, deployed, and verified. No answer-key leak was found in the reviewed student queries or attempt response.
+
+**Release gate:** the repository’s prior status says migration `0007` and live verification are outstanding, while the task request reports Task 006 live deployment/testing as complete. Verify the intended project rather than treating either record as proof. Authenticated browser coverage and live Supabase verification were not available during this audit.
+
+### Prioritized findings
+
+#### P0 — Critical blockers
+
+None confirmed by the static review and local checks. This is not a claim that the remote deployment or production controls were verified.
+
+#### P1 — High priority
+
+**P1.1 — Question availability was weaker in RLS and the page than in database mutations (confirmed at audit time; corrected locally by Task 007B, pending migration deployment).**
+
+- **Evidence:** `questions_read_published` checks published status and the selected topic’s `is_active`, but not its ancestors. The option and set policies rely on the published-question visibility rule (`supabase/migrations/0002_question_bank_foundation.sql:336-350`). The page detail query checks the section and selected topic, but not ancestors (`src/lib/practice/detail-queries.ts:11-16`). The attempt RPC walks the ancestor chain and rejects an inactive ancestor (`supabase/migrations/0003_question_attempts.sql:133-141`); `catalyst_private.is_question_available` already applies section and ancestor availability (`supabase/migrations/0004_progress_tracking.sql:17-37`). Section visibility is also constrained through the topic read policy; no section bypass is asserted here.
+- **Why it matters:** RLS is the security boundary for direct authenticated Supabase/PostgREST access, not only the UI. A student who knows a question ID can retrieve published question/options/set data while its direct topic and section are active but an ancestor topic is inactive. The app can show the same question but reject submission as “unavailable.” No answer-key fields are exposed by this gap.
+- **Severity / launch:** P1. Blocks launch if deactivation is intended to revoke student visibility; otherwise still needs an explicit product decision and consistent behavior.
+- **Resolution:** Task 007B added forward-only migration `0008_visibility_and_attempt_throttling.sql`, aligned student question/option/set RLS and explorer/detail/proxy visibility, and added isolated PostgreSQL coverage for active/inactive ancestry and related access rules. Migration `0008` remains unapplied to Supabase; follow the Task 007B deployment checklist before treating the fix as live.
+- **Files:** `supabase/migrations/0002_question_bank_foundation.sql`, `supabase/migrations/0003_question_attempts.sql`, `supabase/migrations/0004_progress_tracking.sql`, `src/lib/practice/detail-queries.ts`, `src/lib/practice/queries.ts`, `src/proxy.ts`.
+
+**P1.2 — Remote migration and live-test status is contradictory (unverified; launch gate until reconciled).**
+
+- **Evidence:** The Task 006 section of this file says migration `0007` has not been applied and that authenticated browser/live Supabase verification was not performed (`PROJECT_CONTEXT.md:105-120`); the current-status note above conflicts with the Task 007A request’s report that Task 006 passed live deployment and authenticated student testing. Local migrations `0001`–`0007` exist, but local files do not establish remote schema state.
+- **Why it matters:** Practice sessions require `0007`; admin authoring/lifecycle requires `0005`/`0006`; a partial or wrong-project deployment can leave real user flows unavailable or grant/policy state inconsistent.
+- **Severity / launch:** P1 release gate, not a confirmed remote defect. Blocks launch confidence until the intended Supabase project’s migration state, function owners/grants, and authenticated smoke tests are confirmed.
+- **Recommended fix:** Verify the target project and migration history through the trusted deployment workflow; do not rerun applied SQL. Test signup/confirmation/login/refresh/sign-out, student submission/bookmark/history/time tracking, admin draft/review/publish/archive/restore, and student/admin separation using dedicated accounts. Update this status with the project and verification date, without recording credentials.
+- **Files:** `PROJECT_CONTEXT.md`, `supabase/migrations/0001_create_profiles.sql` through `supabase/migrations/0007_practice_time_tracking.sql`.
+
+#### P2 — Medium priority
+
+**P2.1 — Practice explorer says solving is “coming soon” although solving works (confirmed UI inconsistency; does not block launch).**
+
+- **Evidence:** `/practice` displays “Question solving is coming soon” (`src/app/practice/page.tsx:26`), while linked question details render MCQ/TITA answer forms, submission, explanations, bookmarks, history, and timers (`src/app/practice/[questionId]/page.tsx`, `src/components/practice/answer-input.tsx`).
+- **Why it matters:** The message incorrectly tells students that a working core feature is unavailable.
+- **Recommended fix:** Correct the copy. Keep genuinely incomplete controls clearly disabled and labeled; solved/bookmarked filters and CSV/JSON import are not implemented, and the admin dashboard marks import as a future release.
+- **Files:** `src/app/practice/page.tsx`, `src/components/practice/explorer-filters.tsx`, `src/app/admin/page.tsx`.
+
+**P2.2 — Admin set review/listing can grow without pagination and review issues one validation RPC per question (confirmed scalability risk; does not block a small bank).**
+
+- **Evidence:** The shared-set page loads every set and its associated question statuses (`src/app/admin/questions/sets/page.tsx:19`). Review loads every question in a set and invokes `admin_question_lifecycle` separately for each item using `Promise.all` (`src/app/admin/questions/review/[questionId]/page.tsx:96-108`).
+- **Why it matters:** Large sets produce unbounded response payloads and an N-RPC burst on review. Admin question listing also uses offset pagination and substring `ilike` search without a matching text index.
+- **Recommended fix:** Add bounded pagination to set/list queries and batch publication validation (or a bounded set-size rule); profile search with production-like data and add a suitable index only if query plans justify it.
+- **Files:** `src/app/admin/questions/sets/page.tsx`, `src/app/admin/questions/review/[questionId]/page.tsx`, `src/app/admin/questions/page.tsx`, `supabase/migrations/0002_question_bank_foundation.sql`.
+
+**P2.3 — Authenticated end-to-end regression coverage is missing (confirmed test gap; not a launch blocker if the reported live checks are documented).**
+
+- **Evidence:** The only Playwright test in `tests/` exercises anonymous redirects at desktop/mobile sizes (`tests/admin-anonymous-browser.test.mjs`). Node tests cover authorization decisions, admin action validation, progress formatting, and timer state/controller behavior. SQL suites exist for authorization, attempts, progress, lifecycle, and time tracking, but they were not run in this audit. The browser test requires `CATALYST_BROWSER_TEST_URL`.
+- **Why it matters:** The current browser test does not exercise a signed-in student/admin, cross-account isolation in the UI, answer-key network responses, question submission, bookmark/history flows, or timer interactions against a running application.
+- **Recommended fix:** Add isolated authenticated browser smoke tests with dedicated student and admin identities, asserting protected navigation, submission result shape/no answer-key fields, ownership isolation, and timer pause/resume/recovery. Keep SQL security/concurrency suites on a disposable local PostgreSQL cluster only.
+- **Files:** `tests/admin-anonymous-browser.test.mjs`, `tests/admin-actions.test.mjs`, `tests/practice-time.test.mjs`, `supabase/tests/`.
+
+**P2.4 — Abuse controls and production monitoring are not established in the repository (configuration-dependent recommendation; does not prove a live vulnerability).**
+
+- **Evidence:** Authenticated Server Actions call attempt, bookmark, and timer operations without application-level throttling (`src/app/practice/actions.ts`, `src/app/bookmarks/actions.ts`, `src/app/practice/time-actions.ts`). Failures are sent to `console.error`; no error-reporting/alert integration or Vercel/Supabase rate-limit configuration is versioned in the tracked files.
+- **Why it matters:** Authenticated clients can repeatedly invoke writes and consume database/storage/log capacity; operators may not detect elevated failures quickly. Provider-side limits may already be configured, but were not inspectable here.
+- **Recommended fix:** Confirm Supabase Auth and edge/platform rate limits for signup and authenticated writes; apply proportionate per-user throttling without weakening RPC authorization. Configure production log retention, alerting, and error monitoring, and verify security headers/TLS settings at the deployed edge.
+- **Files:** `src/app/practice/actions.ts`, `src/app/bookmarks/actions.ts`, `src/app/practice/time-actions.ts`, `next.config.ts`, deployment/provider configuration (not present in this repository).
+
+**P2.5 — No single reproducible project check command or CI workflow is defined (confirmed tooling gap; does not block a manually validated release).**
+
+- **Evidence:** `package.json` defines `dev`, `build`, `start`, and `lint`, but no test or type-check script. No CI workflow is tracked under `.github/`.
+- **Why it matters:** A future change can omit tests or type checks while still appearing to pass the project’s documented commands.
+- **Recommended fix:** Add stable `test` and `typecheck` scripts and a CI workflow that runs lint, type-check, tests, and build. Keep SQL suites explicitly isolated and opt-in unless CI provisions a disposable PostgreSQL instance.
+- **Files:** `package.json`, `.github/`.
+
+#### P3 — Low priority polish
+
+**P3.1 — User-facing roadmap gaps need a clear release boundary (confirmed, intentionally unfinished; not a blocker if excluded from launch scope).**
+
+- **Evidence:** Solved/bookmarked explorer filters are disabled; the admin “Import questions” card says future release; Mock Tests and Settings are disabled “Coming soon” entries (`src/components/practice/explorer-filters.tsx`, `src/app/admin/page.tsx`, `src/components/dashboard/sidebar.tsx`). Import, mock tests, and settings are also listed as unimplemented above.
+- **Why it matters:** These are requested review areas but are not functional features. The UI mostly labels them honestly; launch materials should not promise them.
+- **Recommended fix:** Keep them explicitly out of launch scope or approve separate implementation work. Do not imply CSV/JSON import is available.
+- **Files:** `src/components/practice/explorer-filters.tsx`, `src/app/admin/page.tsx`, `src/components/dashboard/sidebar.tsx`, `PROJECT_CONTEXT.md`.
+
+### Security findings
+
+- **Confirmed positive controls:** Protected pages verify `getClaims()` server-side (`src/lib/supabase/verified-user.ts`); the Next.js proxy refreshes sessions and redirects anonymous page requests (`src/proxy.ts`); admin role is read from the owner’s profile (`src/lib/admin/authorization.ts`, `src/lib/admin/access-policy.ts`). Mutating admin actions recheck access, and privileged draft/lifecycle RPCs check the database role. Attempt and time RPCs derive the owner from `auth.uid()`. The attempt RPC returns correctness and post-submit explanation/snapshots, but no correct-option ID or correct TITA answer (`supabase/migrations/0003_question_attempts.sql`).
+- **Confirmed finding:** P1.1 is an RLS visibility mismatch for inactive section/topic ancestry. It is not evidence that answer keys are exposed.
+- **Not found in reviewed local code:** a service-role key/client or server response that selects `question_answers` for a student. The config accepts only a publishable or legacy anon key (`src/lib/supabase/config.ts`). Admin editor/review reads answer rows only in admin-protected routes.
+- **Unverified deployment controls:** actual remote RLS/function grants and ownership, exposed Supabase schemas, Auth rate limits, email/redirect configuration, Vercel environment values, TLS, headers, and log/alert configuration were not queried. Do not infer their state from local source.
+
+### Missing test coverage and checks run
+
+- **Passed:** `npm run lint`; `npx tsc --noEmit --incremental false`; `npm run build`; all 50 Node tests with `CATALYST_BROWSER_TEST_URL=http://127.0.0.1:3100` pointing to the local production server. The anonymous browser test passed at 1280×800 and 390×844. The build’s own TypeScript phase also passed.
+- **Environment note:** an initial standalone `npx tsc --noEmit` overlapped the production build and failed because `.next/dev/types` files were temporarily absent; rerunning without incremental metadata after the build passed. Running `node --test` without `CATALYST_BROWSER_TEST_URL` fails by design; setting it to the isolated local server made the complete 50-test suite pass.
+- **Not run:** SQL tests, because `psql` is not installed in this environment; no Supabase live test or authenticated browser test, because no dedicated test accounts/remote project verification were performed. Do not run `supabase/tests/auth_stub.sql` or the database suites against a live/shared database.
+- **Critical test additions:** direct RLS reads for inactive section/topic ancestry; answer-key absence from all student RPC/action/network payloads; two-account isolation for attempts/bookmarks/time; authenticated admin/student action denial; signup confirmation/session refresh/sign-out; timer heartbeat, hidden-tab pause, stale-token recovery, reload/session recovery, and explicit completion.
+
+### Deployment checklist
+
+- [ ] Reconcile the Task 006 live-status discrepancy and verify migrations `0001`–`0007` on the intended Supabase project; never rerun already-applied migrations.
+- [ ] After approval of fixes, deploy a new RLS correction migration and verify effective grants/function owners using a trusted operator.
+- [ ] Confirm Vercel has only the public Supabase URL and publishable key, with no secret/service-role key; verify redirect allowlist, email delivery, and Auth rate limits.
+- [ ] Run student and admin smoke tests against the production candidate, including answer-key confidentiality, cross-account isolation, lifecycle transitions, bookmarks/history, and timer/session recovery.
+- [ ] Confirm HTTPS/security headers, production error monitoring/alerts, backup/recovery expectations, and database query behavior at expected question/attempt volume.
+- [x] Local lint, TypeScript, production build, and the 50-test Node suite passed as described above.
+
+### Recommended implementation order
+
+1. Reconcile remote migration/live-test state; make no changes to applied migrations `0001`–`0007`.
+2. Approve and implement P1.1 as a new migration plus aligned application availability checks and direct-RLS regression tests.
+3. Verify corrected RLS, answer-key confidentiality, student/admin separation, and full authenticated flows in isolated SQL/browser tests; then repeat against the intended Supabase project.
+4. Fix the inaccurate practice copy and make the launch scope for import/disabled filters explicit.
+5. Add bounded admin listing/review behavior and profile large-bank query plans.
+6. Establish production rate limits, monitoring, security-header checks, and automated CI/test/type-check commands.
+
+## Task 007B — Security and correctness fixes
+
+**Status:** Implemented locally and validated on 2026-12-27. Migration `0008_visibility_and_attempt_throttling.sql` has **not** been applied to Supabase or production. Migrations `0001`–`0007` were not edited.
+
+### Changes
+
+- Migration `0008` replaces the question-availability predicate with a cycle-safe check for published status, active section, active selected topic, and every active ancestor in the same section. Student question, option, and shared-set RLS policies use that predicate; existing admin policies are unchanged.
+- The predicate remains in `catalyst_private`, uses `SECURITY DEFINER`, an empty `search_path`, fully qualified references, and `postgres` ownership. `authenticated` needs `EXECUTE` for RLS evaluation; `PUBLIC`, `anon`, and `service_role` do not receive it. It is read-only and returns only an availability boolean. Ensure the target Supabase REST API does **not** expose `catalyst_private`; the repository does not contain the remote API schema configuration, so this must be verified for the target project before deploying.
+- Practice explorer topics, question details, the route proxy, and the database now fail closed when any topic ancestor is missing or inactive. The question-solving message now describes the implemented MCQ/TITA submission and explanation flow.
+- Attempt submissions are limited independently per authenticated account to **120 new attempts per rolling 60 minutes** and **1,000 new attempts per rolling 24 hours**; both limits apply at once. A per-student transaction advisory lock serializes distinct concurrent requests before counting/inserting. Repeated practice with distinct request IDs remains supported within both limits. An identical idempotent retry returns its existing result without consuming another slot. The database supplies identity and timestamps; rate-limit errors use SQLSTATE `P0001` and the Server Action returns a generic wait-and-retry message.
+- The private throttle configuration has separate `hourly` and `daily` rows. The hourly maximum is constrained to 1–120 attempts with a fixed 3,600-second window; the daily maximum is constrained to 1–1,000 attempts with a fixed 86,400-second window. Only a trusted database operator can update it; no application client access is granted to the configuration table.
+
+### Validation
+
+- `npm run lint`: passed.
+- `npx tsc --noEmit --incremental false`: passed.
+- `npm run build`: passed.
+- `node --test` with `CATALYST_BROWSER_TEST_URL=http://127.0.0.1:3100` against the local production server: **54 passed, 0 failed**. The browser test covers anonymous redirects; no live authenticated Supabase browser test was run.
+- Disposable PostgreSQL 18 cluster: auth stub and migrations `0001`–`0008` applied successfully. All **12 SQL test scripts passed**, including the existing attempt/progress/admin/time suites, the new complete-ancestry/RLS and throttling suites, and real independent-session `dblink` concurrency tests for attempts and throttling. The disposable cluster was local only; no Supabase or production SQL was run.
+- The new SQL tests verify active hierarchy access; inactive direct, parent, multi-level ancestor, and section visibility; cycle safety; student/admin separation; answer-key confidentiality; bookmark/history consistency; cross-account isolation; normal/repeated/idempotent/rate-limited submissions; and concurrent limit enforcement.
+
+### Deployment and remaining limitations
+
+1. Confirm the intended Supabase project has migrations `0001`–`0007` applied and reconcile the earlier Task 006 deployment-status discrepancy. Do not rerun those migrations.
+2. Verify `catalyst_private` is absent from the project's PostgREST exposed schemas. The authenticated `EXECUTE` grant on the side-effect-free helper is required for RLS policy evaluation; exposing this schema would also make the predicate directly callable.
+3. Review `supabase/migrations/0008_visibility_and_attempt_throttling.sql`, then apply it **once**, manually, using the project's trusted migration workflow or Supabase SQL Editor. Do not apply it until approved; this task did not deploy it.
+4. Verify the migration completed, `catalyst_private.is_question_available(uuid)` and the replaced attempt RPC are owned by `postgres`, only intended roles have function/table privileges, and the rate configuration rows are `hourly` = 120 / 3,600 seconds and `daily` = 1,000 / 86,400 seconds.
+5. Run authenticated student/admin smoke tests in the intended project for direct question/option reads, inactive-ancestor denial, submission and safe rate-limit messaging, bookmarks/history, admin access, and answer-key confidentiality. Reconcile results with the deployed migration history.
+
+**Remaining limitation:** The private helper's authenticated execute privilege is necessary for RLS and therefore cannot be revoked while retaining these policies. The target project's PostgREST exposed-schema setting is not represented in this repository and was not remotely inspected; verify it before deployment. No live Supabase migration, rate-limit setting, or authenticated smoke test was performed.
+
+## Task 007C — CI and automated quality
+
+**Status:** Implemented locally. CI runs on pull requests and pushes to `main`, uses Node.js 22 from `.nvmrc`, and does not require Supabase credentials. The Task 007B migration `0008` remains unapplied to Supabase; this task did not modify migrations `0001`–`0008`.
+
+### Project commands
+
+- `npm ci`: install the exact versions in `package-lock.json`.
+- `npm run lint`: ESLint.
+- `npm run typecheck`: TypeScript with no output or incremental cache.
+- `npm run build`: optimized production build.
+- `npm test`: full Node suite and anonymous browser checks. The runner starts a local production server from the existing build and only permits loopback URLs.
+- `npm run test:postgres`: all SQL suites on isolated PostgreSQL 17.
+- `npm run test:sql`: compatibility alias for `npm run test:postgres`.
+- `npm run validate`: lint, type-check, build, Node/browser tests, then PostgreSQL suites.
+- Install the browser binary locally with `npx playwright install chromium`; CI installs Chromium and its Linux dependencies.
+
+### CI and database safety
+
+- `.github/workflows/ci.yml` checks pull requests and pushes to `main`, runs `npm ci`, and executes each project check. It uses only dummy `https://ci.invalid` and `sb_publishable_...` build values; no service-role key, production credential, Supabase service, or live database is used.
+- `scripts/run-postgres-tests.mjs` starts `postgres:17` with Docker networking disabled. It creates a separate fresh `catalyst_test_*` database per suite, runs the guarded auth stub, applies numbered migrations in order, runs that suite, and drops the database. It removes the container after completion or failure. Each SQL test includes `test_database_guard.sql`, which refuses to run unless the current database, role, application name, socket connection, and PostgreSQL major version match the harness.
+- `dblink` concurrency tests continue to use independent connections to the same local PostgreSQL container. No user/project data or Supabase endpoint can be configured through the harness.
+
+### Test scope and results
+
+- The SQL suites use the fake auth schema in `supabase/tests/auth_stub.sql`; they do not verify Supabase Auth email delivery, remote API schema configuration, applied migration state, or live student/admin accounts. Authenticated browser tests against a real Supabase project and migration deployment remain intentionally excluded and require a separately approved test project.
+- Local CI simulation passed with dummy Supabase environment values: `npm run lint`, `npm run typecheck`, `npm run build`, `npm test` (**54 passed, 0 failed**), and `npm run test:postgres` (**12 suites passed, 0 failed**). `npm run validate` completed the full sequence successfully. The SQL runner also verified that the guard rejects the default `postgres` database, then ran each suite on its own clean PostgreSQL 17 database. The local machine used Node.js 26.15.0; the workflow is pinned to Node.js 22.
+- `npm ci` completed successfully without changing the lockfile. npm emitted existing peer-dependency warnings because the locked `eslint-config-next` plugins declare ESLint support only through 9 while the project pins ESLint 10; it reported zero vulnerabilities. No dependency versions were changed for this task.
+- One initial `next build` invocation hit an internal Turbopack stale-task panic. The subsequent standalone build and the complete `npm run validate` both passed; if this internal panic recurs in CI, investigate it as a build-runner issue rather than weakening checks.
+
+## Task 007D — UX, accessibility, and responsive quality
+
+**Status:** Implemented and locally validated. No database behavior or migration was changed; migrations `0001`–`0008` remain unchanged, and `0008` remains unapplied to Supabase.
+
+### Routes and states reviewed
+
+Reviewed the actual student routes `/dashboard`, `/practice`, `/practice/[questionId]`, `/progress`, `/bookmarks`, and `/history`; auth routes `/login`, `/signup`, and `/auth/callback`; and admin routes `/admin`, `/admin/questions`, `/admin/questions/editor`, `/admin/questions/sets`, and `/admin/questions/review/[questionId]`. Also reviewed shared navigation, forms, question answer/timer controls, empty states, unavailable-question UI, and route error boundaries. Authenticated route behavior was source-reviewed but could not be exercised without an approved Supabase test project.
+
+### Confirmed fixes
+
+- Added descriptive per-route document titles so Next.js route announcements can identify page changes.
+- Improved explicit small-text color contrast across app text utilities. A source scan measured all remaining explicit text colors at 4.5:1 or better against white; this is not a full contrast evaluation of every state and background.
+- Made TITA answers natively required and limited live result announcements to the correctness status rather than the full explanation. Timer state changes now use a status announcement; the timer value remains non-live to avoid announcing every second.
+- Gave each admin correct-answer radio a distinct accessible name; increased common navigation, recovery, error, and lifecycle action targets; added a mobile scroll hint and descriptive region name for the wide admin question table.
+- Admin question section changes clear topic/set selections that no longer belong to that section. Publish and restore actions now require confirmation; existing archive confirmation remains.
+- Replaced raw unexpected auth-provider error text with safe retry guidance while logging only the provider error code/name.
+- Added `npm run test:sql` as an alias for the existing isolated PostgreSQL runner and documented it in the README.
+
+The existing time-tracking behavior is unchanged: visibility changes still pause/resume recorded active time, and ending a session remains explicit. There is no manual pause button in the current product; this task did not add one.
+
+### Responsive and automated checks
+
+- Chromium browser checks covered sign-in and signup at **375×812, 390×844, 768×1024, 1366×768, and 1920×1080**. Both forms had no horizontal document overflow, their controls remained within the viewport, and input/submit controls measured at least 40px high (44px in the rendered forms).
+- Added browser checks for keyboard focus order, signup mismatch feedback, and a mocked auth-provider failure response. The failure test intercepts the HTTP request and does not contact Supabase.
+- `npm run lint`: passed. `npm run typecheck`: passed. `npm run build`: passed.
+- `npm test`: **57 passed, 0 failed**, including the three new UX browser tests and the existing anonymous redirect and application tests.
+- `npm run test:sql`: **12 PostgreSQL suites passed, 0 failed**, including isolated visibility, throttling, and concurrency suites. The safety guard also rejected the default database as expected.
+- `npm run validate`: passed the complete lint, type-check, build, Node, and PostgreSQL sequence. `git diff --check` reported no whitespace errors. Validation used Node.js `v22.18.0`, dummy public Supabase build values, and disposable PostgreSQL 17; no Supabase credentials or live database were used.
+
+### Remaining manual verification
+
+The Playwright viewport checks cover public auth pages; student and admin screens were reviewed in source, not rendered with authenticated data. Before release, test real authenticated student/admin workflows and populated practice/editor layouts in an approved test Supabase project, verify the auth callback, and conduct screen-reader and real-device checks. No screen-reader, physical-device, or live Supabase verification is claimed.
+
+## Task 007E — Production preflight (Phase 1, read-only)
+
+**Status:** Source review completed. No remote Supabase or Vercel system was accessed or changed. No migration was applied, and no deployment was started.
+
+**Recommendation: NO-GO for production promotion or applying migration `0008` until the remote migration history, database security, PostgREST schema exposure, Auth settings, and Vercel environment configuration below are verified.** This is a verification gate, not a confirmed defect in the reviewed application source.
+
+### Locally verified
+
+- Migration files are sequential from `0001_create_profiles.sql` through `0008_visibility_and_attempt_throttling.sql`. A working-tree comparison found no edits to migrations `0001`–`0007`; migration `0008` is a new forward migration. It is transaction-wrapped and creates/replaces database objects only when explicitly executed. The Next.js build and GitHub Actions workflow run no Supabase migration command.
+- `next.config.ts` uses `next build` through the package script and does not define a custom output mode or Vercel-specific configuration. `.nvmrc` and CI select Node.js 22; the lockfile and `npm ci` are used in CI. Vercel's actual project Node version and build settings are not represented locally.
+- `src/lib/supabase/config.ts` reads only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, validates HTTPS except for local development, and rejects values that are neither a publishable key nor a legacy anon key. Browser and server clients use that shared configuration; no service-role client/key reference was found in the reviewed application source. Current tracked files and available Git history were searched for common Supabase secret/service-role signatures without a match. This does not prove that every possible secret format or an unavailable remote copy is clean.
+- Authentication source uses email/password signup and login, sends confirmation redirects to the current origin's `/auth/callback`, exchanges the PKCE code in the callback route, and uses `getClaims()` for session verification in the proxy and server helper. No password-reset flow was found. Supabase email-confirmation behavior, SMTP delivery, Site URL, redirect allowlist, and Auth rate limits are dashboard settings and remain unverified.
+- Source-reviewed student/admin separation uses verified claims, the trusted profile role, protected admin data access, and database RPC role checks. Student attempt, bookmark, history, and timing access is designed around the authenticated account. Student question queries do not select `question_answers`; answer access is separately controlled by database policy. These source facts do not establish the live database's effective policies or grants.
+- Migration `0008` sets `postgres` ownership for its availability predicate, rate-limit configuration table, and replaced submission RPC. Several `SECURITY DEFINER` functions in migrations `0001`–`0007` do not set an explicit owner in their SQL; their actual owners depend on the migration execution role and must be checked remotely. Do not infer deployed ownership from the migration files.
+- The proxy and callback set `Cache-Control: private, no-store`; the proxy applies it to its matched application responses. `next.config.ts` contains no explicit security-header configuration. No application health endpoint or external error-reporting integration was found in the reviewed source. Vercel/platform TLS, headers, log retention, alerts, and operational checks remain unverified.
+- No local `supabase/config.toml`, Supabase CLI project-link metadata, `.vercel/project.json`, or `vercel.json` was found. Supabase CLI and Vercel CLI were unavailable on PATH. The ignored local `.env.local` was not read.
+
+### Remote facts not verified
+
+- The user's report that migrations `0001`–`0007` were previously applied is not independently confirmed. The remote migration ledger, schema drift, migration `0008` status, effective table/column grants, RLS policies, SECURITY DEFINER ownership/search paths, and Auth settings were not queried.
+- Whether `catalyst_private` is excluded from Supabase's PostgREST exposed schemas is unknown. The repository has no Supabase API schema configuration; verify this in the target project's API/Data API settings before migration `0008`, because the authenticated role needs `EXECUTE` on the availability predicate for RLS evaluation.
+- Whether Vercel is connected to this repository, and its Production/Preview variables, domain, Node version, build overrides, and deployment protection are unknown. Absence of local Vercel metadata does not establish that the remote project is disconnected.
+
+### Migration `0008` deployment plan
+
+1. In the intended Supabase project, verify that migrations `0001`–`0007` are recorded and that their resulting schema/functions match the expected source. Resolve missing, extra, or divergent history before proceeding; do not reset migration history, use `--include-all`, or rerun historical migrations as a shortcut.
+2. Before approval to deploy, confirm that `catalyst_private` is not exposed through PostgREST; inspect the current question/option/set policies and effective grants; verify the owners and safe `search_path` of existing SECURITY DEFINER routines; and confirm the expected policy/function names exist.
+3. Take the normal approved database backup/snapshot and test the exact migration against an approved non-production copy first. When separately approved, execute `0008_visibility_and_attempt_throttling.sql` once through the trusted migration workflow or SQL Editor. Do not run it during a build or through the SQL test harness.
+4. The migration replaces the cycle-safe question availability predicate and student question, option, and shared-set policies, and replaces the attempt submission RPC. It adds private `hourly` and `daily` configuration rows defaulting to **120 new attempts per authenticated student per rolling 60 minutes** and **1,000 per rolling 24 hours**, enforced simultaneously. Identical request-ID retries remain idempotent and do not consume another limit slot; new attempts serialize per student. The migration does not rewrite or delete historical attempts, bookmarks, or timing data.
+5. The migration is transactional and contains no historical data backfill. Policy/function DDL can briefly lock affected relations/functions; the submission counter runs for new requests and serializes simultaneous requests by the same student, so observe latency under realistic load. The recent-attempt lookup should use the existing student/timestamp index.
+6. After application, verify the migration ledger; availability predicate and submission RPC owners, `search_path`, and effective EXECUTE grants; no client access to the private config table; the `30`/`60` configuration; correct RLS behavior for active and inactive ancestry; student/admin separation; and answer-key confidentiality. Then run the approved student/admin and cross-account smoke tests below.
+7. Rollback is not a blind rerun of an older migration. If a defect is found, prefer a reviewed forward correction. Reinstating older visibility logic can reopen access to questions under inactive ancestors, while removing the new submission RPC behavior also removes throttling; any rollback must preserve answer-key protection, authorization, and transaction history.
+
+### Safe verification steps for the project operator
+
+- If the Supabase CLI is already installed, authenticated, and linked to the intended project, run `supabase migration list --linked` from the repository root. Do not link or authenticate a project as part of this audit. Expected history is `0001`–`0007` applied and `0008` absent; compare the returned versions with the local filenames and investigate any mismatch. Share only redacted version/name/status output, never tokens or database credentials.
+- Otherwise, use the trusted Supabase Dashboard SQL Editor for read-only inspection. The migration ledger can be listed with:
+
+  ```sql
+  select version, name
+  from supabase_migrations.schema_migrations
+  order by version;
+  ```
+
+- In the same trusted context, inspect `pg_class`/`pg_policies` for student-owned tables and question-bank policies; inspect `information_schema.column_privileges` for `question_answers`; and inspect `pg_proc`/`pg_roles` for each SECURITY DEFINER routine's owner, `proconfig` search path, and effective EXECUTE grants. Confirm the private config table has no grants to `anon` or `authenticated`. Redact project/user identifiers before sharing output.
+- In Supabase Dashboard, confirm `catalyst_private` is absent from exposed API schemas; inspect Authentication > URL Configuration and Providers for the production Site URL, email/password, `/auth/callback` redirect destinations, and confirmation settings; confirm production email delivery and suitable Auth rate limits. Add only intended deployed origins, including approved preview origins if preview authentication is required.
+- In Vercel Dashboard, verify Git connection and framework/build/install settings, set Node.js 22 to match CI, and inspect Environment Variables separately for Preview and Production. Only the public Supabase URL and publishable key belong in the Next.js application. Confirm the Production domain's `/auth/callback` URL is allowed by Supabase. Do not share environment variable values.
+
+### Production smoke-test plan
+
+- **Student:** signup and confirmation using a dedicated approved test account; login, refresh, logout, and protected-route redirects; browse/detail and unavailable-question handling; MCQ/TITA submissions, explanation, idempotent retry, and configured attempt limit; bookmarks, history, progress; timer pause/resume, interruption, and session recovery.
+- **Admin:** verify student denial at page, action, RPC, and direct database levels; create/edit drafts, edit sets, review/publish, archive, and restore using a dedicated admin account; confirm invalid transitions and invalid content fail safely.
+- **Cross-account and confidentiality:** with two dedicated student accounts, verify each cannot read the other's attempts, bookmarks, history, or practice sessions; verify student roles cannot read answer keys or write trusted attempt/session/timing records directly.
+- Do not use real user accounts or send real confirmation emails until the project owner approves the test environment and test procedure. CI's SQL auth stub and browser tests do not replace these live checks.
+
+### Remaining launch gates
+
+- Remote migration history and effective database security are unverified; reconcile before deployment.
+- Verify `catalyst_private` exposure, production/preview Vercel settings, Supabase Auth/email configuration, HTTPS/security headers, and operational logging/alerts.
+- Perform the approved authenticated student/admin and two-account tests. No live Supabase, Vercel, email-delivery, screen-reader, or physical-device verification is claimed for this phase.

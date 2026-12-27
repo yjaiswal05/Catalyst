@@ -7,6 +7,8 @@ import { failQuery, getEditorCatalog } from "@/lib/admin/editor-queries";
 import { parseQuestionLifecycleResult, type QuestionStatus } from "@/lib/admin/lifecycle-result";
 import { UUID_PATTERN } from "@/lib/practice/question";
 
+export const metadata = { title: "Question review" };
+
 type QuestionRow = {
   id: string;
   title: string | null;
@@ -129,7 +131,7 @@ async function Review({ params }: { params: Promise<{ questionId: string }> }) {
       <div className="mb-6">
         <Link href="/admin/questions" className="text-sm font-semibold text-indigo-700 underline">Back to question bank</Link>
         <h2 className="mt-4 text-2xl font-semibold">Review question</h2>
-        <p className="mt-1 text-sm leading-6 text-[#858797]">Student preview and answer details are available only in the admin workspace. Publication is revalidated by the database when you act.</p>
+        <p className="mt-1 text-sm leading-6 text-[#686a7c]">Student preview and answer details are available only in the admin workspace. Publication is revalidated by the database when you act.</p>
       </div>
       <QuestionReviewPreview
         title={setResult.data?.title ?? null}

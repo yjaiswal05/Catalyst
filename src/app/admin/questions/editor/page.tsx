@@ -6,6 +6,8 @@ import { AdminWorkspace, adminTextLink } from "@/components/admin/workspace";
 import { failQuery, getEditorCatalog, isEditorSection, topicAvailable } from "@/lib/admin/editor-queries";
 import { UUID_PATTERN } from "@/lib/practice/question";
 
+export const metadata = { title: "Question editor" };
+
 type Question = { id: string; section_id: string; topic_id: string; question_set_id: string | null; title: string | null; question_text: string; question_type: string; difficulty: string; status: string };
 type Option = { id: string; option_label: string; option_text: string };
 type Answer = { correct_option_id: string | null; correct_answer: string | null; explanation: string | null; solution_steps: unknown };
@@ -41,7 +43,7 @@ async function Editor({ searchParams }: { searchParams: Promise<{ id?: string | 
       if (answer?.correct_option_id === option.id) initial.correct_index = String(i);
     });
   }
-  return <><div className="mb-6"><Link href="/admin/questions" className={adminTextLink}>Back to questions</Link><h2 className="mt-4 text-2xl font-semibold">{id ? "Edit draft question" : "Create a draft question"}</h2><p className="mt-1 text-sm text-[#858797]">Questions with existing attempts cannot be edited. Changes are saved atomically.</p></div>
+  return <><div className="mb-6"><Link href="/admin/questions" className={adminTextLink}>Back to questions</Link><h2 className="mt-4 text-2xl font-semibold">{id ? "Edit draft question" : "Create a draft question"}</h2><p className="mt-1 text-sm text-[#686a7c]">Questions with existing attempts cannot be edited. Changes are saved atomically.</p></div>
     <EditorForm mode="question" initial={initial} sections={sections.filter((s) => s.is_active && isEditorSection(s)).map((s) => ({ id: s.id, label: s.name }))} topics={topics.filter((t) => topicAvailable(t, topics, sections) && sections.some((s) => s.id === t.section_id && isEditorSection(s))).map((t) => ({ id: t.id, sectionId: t.section_id, label: t.name }))} sets={sets.filter((set) => sections.some((section) => section.id === set.section_id && isEditorSection(section))).map((s) => ({ id: s.id, sectionId: s.section_id, label: s.title }))} />
   </>;
 }

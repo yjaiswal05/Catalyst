@@ -26,7 +26,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function DatasetRenderer({ dataset }: { dataset: unknown }) {
   if (Array.isArray(dataset) && dataset.length === 0) {
-    return <p className="text-sm text-[#858797]">The dataset is empty.</p>;
+    return <p className="text-sm text-[#686a7c]">The dataset is empty.</p>;
   }
   if (isRecord(dataset)) {
     const { columns, rows } = dataset;
@@ -53,7 +53,7 @@ export function DatasetRenderer({ dataset }: { dataset: unknown }) {
   }
   return (
     <div>
-      <p className="mb-2 text-xs text-[#858797]">This dataset is shown as structured text.</p>
+      <p className="mb-2 text-xs text-[#686a7c]">This dataset is shown as structured text.</p>
       <pre className="max-w-full overflow-x-auto rounded-xl bg-[#f8f7fd] p-4 text-xs leading-6 break-all whitespace-pre-wrap text-[#55536b]">{JSON.stringify(dataset, null, 2)}</pre>
     </div>
   );

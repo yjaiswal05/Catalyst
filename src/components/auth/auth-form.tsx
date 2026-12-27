@@ -57,7 +57,8 @@ export function AuthForm({ mode, callbackError = false }: { mode: "login" | "sig
           if (signUpError.code === "user_already_exists" || signUpError.code === "email_exists") {
             setError("An account may already exist for this email. Try signing in instead.");
           } else {
-            setError(signUpError.message);
+            console.error("Registration failed:", signUpError.code ?? signUpError.name);
+            setError("We couldn't create your account. Please try again.");
           }
           return;
         }
@@ -77,11 +78,12 @@ export function AuthForm({ mode, callbackError = false }: { mode: "login" | "sig
 
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) {
-        setError(
-          signInError.code === "invalid_credentials"
-            ? "Incorrect email or password."
-            : signInError.message,
-        );
+        if (signInError.code === "invalid_credentials") {
+          setError("Incorrect email or password.");
+        } else {
+          console.error("Sign-in failed:", signInError.code ?? signInError.name);
+          setError("We couldn't sign you in. Please try again.");
+        }
         return;
       }
       router.replace("/dashboard");
